@@ -1,0 +1,66 @@
+{
+  "owner": "0x6ce9ee55f23abf4618f8c59a1af575ac01f44490",
+  "sha256": "6015ef1efadd938cf6908de55a4616d4dd1bc6ca0f3772e0ec3273681ce517d4",
+  "deploy": "0x70368d25b91ae0a5ad8b6b609c6b6617d83eca53f83f0b55aefa2695c622e767",
+  "address": "0x41B61Da2e94017184D7d6276dbb1c68053bA902A",
+  "entry0": "0x87f4f77d94ec13012f942f03aefabc0c073f0c1b692104087f0a173b402b1726",
+  "entry1": "0x17d40deab8da62957a9eebb74b9eda21d44d99f3610a52def1e95a4a8c70f2c1",
+  "seal": "0x6b60b891fbac435f00028493ab049239890798ea65b313b951634dacd75b5276",
+  "duplicate": "0xaf7464d8f954a889cd745017e8b6f2d5bfff5c2fd2c473c636569b3112c937be",
+  "blocked": "0xb7f92b37ef9177416bb1cc513ab799802ba0768e2648c42e9eee93549e35b518",
+  "states": [
+    {
+      "source": [
+        "Machine wash at up to 40 C",
+        "Machine wash cold at 30 C maximum"
+      ],
+      "codes": [
+        "W",
+        "C"
+      ],
+      "proof": {
+        "allowed": [
+          "30"
+        ],
+        "incompatible": [],
+        "minimumLoads": {
+          "30": [
+            0,
+            1
+          ]
+        },
+        "ready": true
+      },
+      "status": "SEALED"
+    },
+    {
+      "source": [
+        "Hand wash only",
+        "Dry clean only"
+      ],
+      "codes": [
+        "H",
+        "D"
+      ],
+      "proof": {
+        "allowed": [],
+        "incompatible": [
+          [
+            0,
+            1
+          ]
+        ],
+        "minimumLoads": {
+          "hand": [
+            0
+          ],
+          "dry": [
+            1
+          ]
+        },
+        "ready": false
+      },
+      "status": "BLOCKED"
+    }
+  ]
+}
