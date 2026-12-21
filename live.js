@@ -1,3 +1,4 @@
+import { TransactionHashVariant } from "genlayer-js/types";
 import { createAccount } from "genlayer-js";
 import { readFileSync as file, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -13,9 +14,13 @@ const account = createAccount(process.env.SIGNER),
   c = connect(account),
   code = file("contract.py"),
   sha = (x) => createHash("sha256").update(x).digest("hex");
+const peer = createAccount(process.env.PEER),
+  other = connect(peer);
 await guard(c);
 if (!log.deploy && send) {
-  assert(process.env.SIGNER);
+  assert(process.env.SIGNER && process.env.PEER);
+  log.peer = peer.address.toLowerCase();
+  assert.notEqual(log.peer, account.address.toLowerCase());
   log.owner = account.address.toLowerCase();
   log.sha256 = sha(code);
   log.deploy = await c.deployContract({
@@ -38,14 +43,15 @@ assert.equal(log.sha256, sha(code));
 if (log.address) assert.equal(log.address, address);
 log.address = address;
 if (send) save();
-async function call(id, method, args, error) {
+async function call(id, method, args, error, client = c) {
+  const actor = client === c ? log.owner : log.peer;
   if (!log[id] && send) {
-    assert.equal(account.address.toLowerCase(), log.owner);
-    log[id] = await c.writeContract({
+    assert.equal(client.account.address.toLowerCase(), actor);
+    log[id] = await client.writeContract({
       address,
       functionName: method,
       args,
-      fees: await testFees(c),
+      fees: await testFees(client),
       leaderOnly: false,
     });
     save();
@@ -69,31 +75,62 @@ async function call(id, method, args, error) {
     assert.equal(leader.result.payload, error);
   }
   assert.equal(tx.hash, log[id]);
-  assert.equal(tx.from_address.toLowerCase(), log.owner);
+  assert.equal(tx.from_address.toLowerCase(), actor);
   assert.equal(tx.to_address.toLowerCase(), address.toLowerCase());
   checkCall(tx, method, args);
+  if (!error && method === spec.review) {
+    const votes = tx.consensus_data.validators.map((v) => v.vote);
+    assert(votes.includes("agree"));
+    console.log("Validator votes", votes);
+  }
   console.log(id, log[id], error || "SUCCESS");
 }
-const args = (i) => ["case" + i, JSON.stringify(spec.examples[i])];
+
 const key = (i) => log.owner + "/case" + i;
+const states = [];
 for (const i of [0, 1]) {
-  await call("entry" + i, spec.method, args(i));
-  const r = await read(c, address, key(i));
-  console.log(r);
-  assert.deepEqual(r.source, spec.examples[i]);
-  assert.equal(r.proof.ready, i === 0);
+  const [first, second] = spec.examples[i];
+  const id = key(i);
+  await call("open" + i, spec.start, [
+    "case" + i,
+    log.peer,
+    JSON.stringify(first),
+  ]);
+  const args = [id, JSON.stringify(second)];
+  await call("review" + i, spec.review, args, null, other);
+  const decision = await read(c, address, id);
+  console.log(decision);
+  assert.deepEqual(decision.first, first);
+  assert.deepEqual(decision.second, second);
+  assert.equal(decision.peer, log.peer);
+  assert.equal(decision.owner, log.owner);
+  assert.equal(decision.proof.status, spec.status[i]);
+  await call("act" + i, spec.action, [id], i ? "CLOSED" : null);
+  const r = await read(c, address, id);
+  assert.deepEqual(r, {
+    ...decision,
+    status: i ? spec.status[i] : spec.active,
+  });
+  states.push(r);
 }
-await call("seal", "seal", [key(0)]);
-await call("duplicate", spec.method, args(1), "EXISTS");
-await call("blocked", "seal", [key(1)], "CLOSED");
-const states = await Promise.all([0, 1].map((i) => read(c, address, key(i))));
-assert.deepEqual(
-  states.map((r) => r.status),
-  ["SEALED", "BLOCKED"],
+await call(
+  "wrongRole",
+  spec.review,
+  [key(0), JSON.stringify(spec.examples[0][1])],
+  "PEER",
 );
 if (send) {
   log.states = states;
   save();
 }
 assert.deepEqual(states, log.states);
+const view = (functionName, args) =>
+  c.readContract({
+    address,
+    functionName,
+    args,
+    transactionHashVariant: TransactionHashVariant.LATEST_FINAL,
+  });
+assert.equal(Number(await view("credits", [log.owner])), 1);
+assert.equal(states[1].proof.credits, 0);
 console.log("Verified", address);

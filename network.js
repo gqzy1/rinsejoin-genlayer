@@ -31,8 +31,15 @@ export async function read(client, address, key) {
 }
 export async function final(client, hash, progress = console.log) {
   for (let i = 0; i < 120; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 5000));
-    const tx = await client.getTransaction({ hash });
+    if (i) await new Promise((resolve) => setTimeout(resolve, 12000));
+    let tx;
+    try {
+      tx = await client.getTransaction({ hash });
+    } catch (e) {
+      if (i >= 119) throw e;
+      progress("Receipt query unavailable · retrying read");
+      continue;
+    }
     const status =
       tx.statusName ?? transactionsStatusNumberToName[tx.status] ?? tx.status;
     progress(String(status));

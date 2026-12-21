@@ -1,14 +1,32 @@
 {
-  "method": "batch",
+  "start": "file_claim",
+  "review": "answer_claim",
+  "action": "redeem_credit",
   "examples": [
     [
-      "Machine wash at up to 40 C",
-      "Machine wash cold at 30 C maximum"
+      [
+        "Hand wash only. Never tumble dry.",
+        "My sweater shrank."
+      ],
+      [
+        "We tumble dried the sweater and admit that this caused the reported shrinkage.",
+        "No exception was authorized."
+      ]
     ],
     [
-      "Hand wash only",
-      "Dry clean only"
+      [
+        "Hand wash only.",
+        "The fabric feels different."
+      ],
+      [
+        "We washed the item by hand only.",
+        "No exception was authorized."
+      ]
     ]
   ],
-  "rule": "Interpret each garment care instruction. H hand wash only, C machine cold maximum 30 C, W machine warm maximum 40 C, D dry clean only. Other constraints or unclear means ?."
+  "status": [
+    "COMPENSABLE",
+    "COMPLIANT"
+  ],
+  "active": "CREDIT_USED"
 }

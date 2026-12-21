@@ -1,41 +1,44 @@
 # Rinsejoin
 
-A shared laundry desk can audit a proposed combined load before accepting it. Each instruction maps to a set of allowed methods. Intersecting those sets gives the common options. Empty intersections produce pairwise witnesses. Grouping by hand, dry and machine at 30 yields the minimum number of loads because these three families are disjoint and every supported machine item permits 30. Only a single feasible load can be sealed. This limited model excludes dyes, fabrics, spin speed and real label authenticity. Use the original labels for actual care.
+A customer files agreed care terms and reported damage. The named operator supplies its actual process log and an exception statement. GenLayer distinguishes a material deviation, a covered exception and an admission of causation. A complaint alone cannot establish eligibility under the stated rule.
 
-## Protocol
+Every conclusive observation must quote both the terms and the process log. The contract checks that the excerpts occur in the respective sources. Different valid excerpts are equivalent when they imply the same disposition and credit. A breach without established causation cannot award credit. Only the claimant can redeem a compensable decision, once per record. The credits view exposes the cumulative number redeemed.
 
-Interpret each garment care instruction. H hand wash only, C machine cold maximum 30 C, W machine warm maximum 40 C, D dry clean only. Other constraints or unclear means ?.
+Credits are demonstration units with no monetary value. The contract does not authenticate external documents or prevent colluding parties from opening multiple records. An operator who does not answer leaves the claim pending. Never submit private customer data.
 
-Call `batch(tag, payload)` with a unique alphanumeric tag (1–32 characters) and a JSON-encoded array of strings. Use 2–6 entries, each nonblank and at most 200 characters, total payload at most 2000. See [examples](cases.json). Indices start at zero. Read `record(lowercaseSender + "/" + tag)` at LATEST_FINAL. Empty string means absent. Only the creator can call `seal(key)` once on OPEN. Sealing freezes the decision without executing external actions.
+## StudioNet 61999
 
-Each validator repeats semantic extraction independently and compares every ordered code with the leader. A different valid code at any position fails equivalence. Invalid lengths or types fail validation. A consensus question mark blocks the record. The deterministic solver derives the proof and status after agreement. Consensus cannot establish whether submissions are truthful. Adversarial text and correlated model mistakes remain risks. No external factual assertion or off-chain service is needed.
+[Contract 0x3c3Bf5E7681F49748b313A86AA87F60AcD432d15](https://explorer-studio.genlayer.com/address/0x3c3Bf5E7681F49748b313A86AA87F60AcD432d15) · [Source](contract.py) · [Receipts and final states](evidence.json) · [Inputs](cases.json)
 
-## Stable StudioNet 61999
+| Transaction | Outcome |
+| --- | --- |
+| [deploy](https://explorer-studio.genlayer.com/tx/0xf55abfdfa6e69b016a2f77c7be310e5ed530c6820fb841b1c43ab5e47c5dc79b) | Deploy |
+| [open0](https://explorer-studio.genlayer.com/tx/0xb4f7f16f6bfcb9c0550f473626b64900f9e312cb36ecfbaa82dbdbd39b080cd9) | Register first case |
+| [review0](https://explorer-studio.genlayer.com/tx/0xf95d2cfc40c11584284667afbabe85fb2a6a1f21a4fd74caf31fb0f3813d6f70) | COMPENSABLE |
+| [act0](https://explorer-studio.genlayer.com/tx/0xe9a44da93b4fc8a491d87d6856fd4fae586ebba656de5ae5ab3a104d33bcab03) | CREDIT_USED |
+| [open1](https://explorer-studio.genlayer.com/tx/0x6167248c915c6856269a744e621d664c25f5eed456f7d434080c2c4785835723) | Register second case |
+| [review1](https://explorer-studio.genlayer.com/tx/0xbcb8f405e9ca9cf2b21c2b44f29fcf8705e27f9e51cc2257e65e13186131fb09) | COMPLIANT |
+| [act1](https://explorer-studio.genlayer.com/tx/0x09925f61e35b65c39632ca6bfe6ff51c1a1ab1405d41c10b8a69968c6f4818bc) | Expected rejection · CLOSED |
+| [wrongRole](https://explorer-studio.genlayer.com/tx/0x652b91344c826b84bebd6d873ba124d00e801843838f9f9b38cb387198408bf9) | Expected rejection · PEER |
 
-[Contract 0x41B61Da2e94017184D7d6276dbb1c68053bA902A](https://explorer-studio.genlayer.com/address/0x41B61Da2e94017184D7d6276dbb1c68053bA902A) · [Source](contract.py) · [Receipts and final reads](evidence.json) · [GenVM check](lint.json)
+The first signer calls `file_claim(tag, peer, payload)`. The key combines the lowercase signer address, a slash and the tag. The invited signer calls `answer_claim(key, payload)`. Both payloads are JSON arrays of strings, up to 400 characters per line. Only an approved decision enables `redeem_credit(key)`. Query `record(key)` for the public inputs and result.
 
-SHA-256 `6015ef1efadd938cf6908de55a4616d4dd1bc6ca0f3772e0ec3273681ce517d4`
-
-| Operation | Transaction | Expected outcome |
-| --- | --- | --- |
-| deploy | [0x70368d25b9…](https://explorer-studio.genlayer.com/tx/0x70368d25b91ae0a5ad8b6b609c6b6617d83eca53f83f0b55aefa2695c622e767) | SUCCESS |
-| entry0 | [0x87f4f77d94…](https://explorer-studio.genlayer.com/tx/0x87f4f77d94ec13012f942f03aefabc0c073f0c1b692104087f0a173b402b1726) | SUCCESS → OPEN |
-| entry1 | [0x17d40deab8…](https://explorer-studio.genlayer.com/tx/0x17d40deab8da62957a9eebb74b9eda21d44d99f3610a52def1e95a4a8c70f2c1) | SUCCESS → BLOCKED |
-| seal | [0x6b60b891fb…](https://explorer-studio.genlayer.com/tx/0x6b60b891fbac435f00028493ab049239890798ea65b313b951634dacd75b5276) | SUCCESS → SEALED |
-| duplicate | [0xaf7464d8f9…](https://explorer-studio.genlayer.com/tx/0xaf7464d8f954a889cd745017e8b6f2d5bfff5c2fd2c473c636569b3112c937be) | ERROR / EXISTS |
-| blocked | [0xb7f92b37ef…](https://explorer-studio.genlayer.com/tx/0xb7f92b37ef9177416bb1cc513ab799802ba0768e2648c42e9eee93549e35b518) | ERROR / CLOSED |
-
-During testing the RPC rejected concurrent submissions with NonceTooLow (expected 5, actual 4), before returning a hash. The deployment driver now serializes writes. Successful writes require FINALIZED, MAJORITY_AGREE, normal execution and SUCCESS. Expected rejections require finalized majority agreement and the precise error. The verifier checks sender, target, calldata, deployed bytes and both final states.
+Each validator reruns the prompt and compares the serialized, normalized business decision. A different decision rejects the proposal. Agreement on an inconclusive observation produces REVIEW and prevents activation. Invalid model output may fail execution. Without this step the parties would have to agree on an outside interpreter or supply preclassified facts. Wallet signatures establish who submitted each account of events. They cannot guarantee truth or rule out prompt manipulation.
 
 ## Reproduce
 
-Use Node 24, Python 3.11+ and the official genvm-lint CLI.
+Use Node 24, Python 3.12 and genvm-lint.
 
 ```sh
 npm ci
 npm test
+npm audit
 genvm-lint check contract.py --json
 npm run verify
 ```
 
-Verification is read-only. For a fresh deployment in a separate checkout, move evidence.json aside, supply a disposable StudioNet key through the SIGNER environment variable and run `node live.js --deploy`. Keep the same signer to resume. Never commit credentials. The driver limits fees, checks zero gas price and requests Studio credits when necessary. A replacement deployment needs new evidence. If consensus stalls, inspect the receipt before retrying.
+Local tests inject observations to isolate equivalence and state transitions. Verification is read-only. It checks source bytes, transaction senders, call arguments, normal consensus, validator votes for both reviews, expected errors and finalized state. The runner is pinned to the deployed version. [Lint report](lint.json) includes a newer-runner notice.
+
+For a separate deployment use a fresh checkout and move evidence.json aside. Set SIGNER and PEER to distinct disposable StudioNet private keys outside the repository. Run `node live.js --deploy` only when intending to write. Preserve the evidence file and both signers for recovery.
+
+[Earlier source, receipts and instructions](https://github.com/gqzy1/rinsejoin-genlayer/tree/07e31cd0e534821439a5c239483936a72477a885) · [Earlier deployment](v1/evidence.json)
